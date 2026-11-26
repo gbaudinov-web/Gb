@@ -1,0 +1,32 @@
+# Словарь 500 — Apple Watch
+
+Приложение для часов на SwiftUI (watchOS 10 и новее). Слова те же 500, файл
+`Slovar500Watch/words.json` собирается скриптом `tools/build_words.py`.
+
+## Что на часах
+
+- **Слово дня** — каждый день новое, сразу на трёх языках.
+- **Карточки** по каждому языку: крупное слово, транскрипция и чтение русскими буквами.
+  Тап показывает перевод. Колёсико Digital Crown листает слова.
+  Часы запоминают, на каком слове вы остановились.
+- **Усложнение на циферблат** (`WordOfDayWidget`) — слово дня прямо на циферблате.
+
+## Как подключить к проекту (нужен Mac с Xcode)
+
+1. Откройте `app/ios/Runner.xcworkspace` в Xcode.
+2. **File → New → Target… → watchOS → App**. Название: `Slovar500Watch`,
+   Interface: SwiftUI, «Watch App for Existing iOS App» → Runner.
+3. Удалите файлы, которые Xcode создал в новой цели, и перетащите в неё
+   `Slovar500Watch/*.swift` и `Slovar500Watch/words.json`
+   (галочка Target Membership → Slovar500Watch).
+4. Для циферблата: **File → New → Target… → watchOS → Widget Extension**,
+   название `WordOfDayWidget`. Замените созданный код файлом
+   `WordOfDayWidget/WordOfDayWidget.swift` и добавьте в эту цель тоже
+   `Words.swift` и `words.json`.
+5. Запустите схему `Slovar500Watch` на симуляторе часов или на своих часах.
+
+После `flutter build ipa` часы попадут в App Store вместе с приложением для iPhone.
+
+## Что можно добавить потом
+
+- Синхронизацию выученных слов между телефоном и часами (WatchConnectivity).
