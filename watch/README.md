@@ -23,7 +23,8 @@
    название `WordOfDayWidget`. Замените созданный код файлом
    `WordOfDayWidget/WordOfDayWidget.swift` и добавьте в эту цель тоже
    `Words.swift` и `words.json`.
-5. Запустите схему `Slovar500Watch` на симуляторе часов или на своих часах.
+5. Иконка: перетащите `AppIcon-1024.png` в `Assets → AppIcon` цели часов.
+6. Запустите схему `Slovar500Watch` на симуляторе часов или на своих часах.
 
 После `flutter build ipa` часы попадут в App Store вместе с приложением для iPhone.
 
