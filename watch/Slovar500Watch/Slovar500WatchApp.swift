@@ -2,9 +2,16 @@ import SwiftUI
 
 @main
 struct Slovar500WatchApp: App {
+    @StateObject private var sync = WatchSync.shared
+
+    init() {
+        WatchSync.shared.activate()
+    }
+
     var body: some Scene {
         WindowGroup {
             HomeView()
+                .environmentObject(sync)
         }
     }
 }
@@ -12,6 +19,7 @@ struct Slovar500WatchApp: App {
 /// Главный экран: слово дня и выбор языка.
 struct HomeView: View {
     @AppStorage("lang") private var langRaw = Lang.zh.rawValue
+    @EnvironmentObject private var sync: WatchSync
 
     var body: some View {
         NavigationStack {
@@ -42,7 +50,12 @@ struct HomeView: View {
                                     .font(.title3.weight(.bold))
                                     .foregroundStyle(lang.color)
                                     .frame(width: 52, alignment: .leading)
-                                Text(lang.nameRu)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text(lang.nameRu)
+                                    Text("\(sync.knownCount(lang)) / \(WordStore.all.count) выучено")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }

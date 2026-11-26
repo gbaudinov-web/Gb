@@ -2,11 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models.dart';
 import 'progress.dart';
+import 'watch_sync.dart';
 import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final results = await Future.wait([loadWords(), Progress.load()]);
+  // Выученные слова синхронизируются с Apple Watch (только на iPhone).
+  WatchSync(results[1] as Progress).start();
   runApp(
     SlovarApp(
       words: results[0] as List<Word>,

@@ -1,39 +1,64 @@
 import SwiftUI
 
-/// Карточки на часах: одно крупное слово, тап — перевод,
-/// колёсико Digital Crown листает слова.
+/// Карточки на часах: одно крупное слово, тап — перевод и кнопка «Знаю»,
+/// колёсико Digital Crown листает слова. Показываются невыученные слова;
+/// отметки сразу уходят на iPhone.
 struct CardsView: View {
     let lang: Lang
 
+    @EnvironmentObject private var sync: WatchSync
+    /// Невыученные слова на момент открытия: список не прыгает, пока учишь.
+    @State private var words: [Word] = []
     @State private var index: Int = 0
     @State private var flipped = false
-    @AppStorage private var savedIndex: Int
+    @AppStorage private var savedWordId: Int
 
     init(lang: Lang) {
         self.lang = lang
-        // Своя позиция для каждого языка, чтобы продолжать с того же места.
-        _savedIndex = AppStorage(wrappedValue: 0, "index_\(lang.rawValue)")
+        // Своё место для каждого языка, чтобы продолжать с того же слова.
+        _savedWordId = AppStorage(wrappedValue: 0, "word_\(lang.rawValue)")
     }
 
-    private var words: [Word] { WordStore.all }
-
     var body: some View {
-        TabView(selection: $index) {
-            ForEach(words.indices, id: \.self) { i in
-                CardFace(word: words[i], lang: lang, flipped: flipped && i == index)
-                    .tag(i)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        withAnimation(.easeInOut(duration: 0.25)) { flipped.toggle() }
+        Group {
+            if words.isEmpty {
+                VStack(spacing: 6) {
+                    Text("🎉").font(.largeTitle)
+                    Text("Все слова выучены!")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                }
+            } else {
+                TabView(selection: $index) {
+                    ForEach(words.indices, id: \.self) { i in
+                        CardFace(
+                            word: words[i],
+                            lang: lang,
+                            flipped: flipped && i == index,
+                            known: sync.isKnown(lang, words[i].id),
+                            onToggleKnown: {
+                                let id = words[i].id
+                                sync.setKnown(lang, id, !sync.isKnown(lang, id))
+                            }
+                        )
+                        .tag(i)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            withAnimation(.easeInOut(duration: 0.25)) { flipped.toggle() }
+                        }
                     }
+                }
+                .tabViewStyle(.verticalPage)
             }
         }
-        .tabViewStyle(.verticalPage)
         .navigationTitle(lang.short)
-        .onAppear { index = min(savedIndex, max(words.count - 1, 0)) }
+        .onAppear {
+            words = WordStore.all.filter { !sync.isKnown(lang, $0.id) }
+            index = words.firstIndex { $0.id >= savedWordId } ?? 0
+        }
         .onChange(of: index) { _, newValue in
             flipped = false
-            savedIndex = newValue
+            if words.indices.contains(newValue) { savedWordId = words[newValue].id }
         }
     }
 }
@@ -42,22 +67,28 @@ private struct CardFace: View {
     let word: Word
     let lang: Lang
     let flipped: Bool
+    let known: Bool
+    let onToggleKnown: () -> Void
 
     var body: some View {
         let e = word.entry(lang)
         VStack(spacing: 4) {
             if flipped {
                 Text(word.ru)
-                    .font(.title2.weight(.bold))
+                    .font(.title3.weight(.bold))
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.5)
                 Text(e.w)
                     .font(.headline)
                     .foregroundStyle(lang.color)
                     .environment(\.layoutDirection, lang.isRTL ? .rightToLeft : .leftToRight)
-                Text(word.pos)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                Button(action: onToggleKnown) {
+                    Text(known ? "Вернуть в повторение" : "Знаю ✓")
+                        .font(.footnote.weight(.semibold))
+                        .minimumScaleFactor(0.7)
+                }
+                .tint(known ? .gray : lang.color)
+                .padding(.top, 4)
             } else {
                 Text(e.w)
                     .font(.system(size: lang == .en ? 30 : 40, weight: .semibold))
@@ -81,12 +112,16 @@ private struct CardFace: View {
                     .padding(.top, 2)
             }
             Spacer(minLength: 0)
-            Text("\(word.id) / \(WordStore.all.count)")
-                .font(.system(size: 10).monospacedDigit())
-                .foregroundStyle(.tertiary)
+            HStack(spacing: 4) {
+                if known {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(lang.color)
+                }
+                Text("№\(word.id)")
+                    .foregroundStyle(.tertiary)
+            }
+            .font(.system(size: 10).monospacedDigit())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.top, 8)
-        .accessibilityElement(children: .combine)
     }
 }
